@@ -1,343 +1,532 @@
-# AI Agent Dashboard
+# 🤖 AI Agent Dashboard
 
-## 🚀 Project Overview
+An **AI-powered productivity dashboard** that combines real-time information, task management, and a Gemini-powered AI assistant in one place.
 
-AI Agent Dashboard is a full-stack intelligent productivity dashboard built for busy IT professionals who need a single place to monitor important information, manage tasks, and interact with an AI-powered assistant.
+Built using **React.js, Python, FastAPI, MongoDB Atlas, and Google Gemini**, the application helps users monitor weather conditions, explore technology news, track GitHub activity, manage tasks, and generate personalized daily briefings.
 
-The dashboard combines real-time data from external APIs with an AI agent powered by Gemini to provide actionable insights, answer user queries, and generate personalized daily briefings.
+The project demonstrates practical applications of **Generative AI, LLM integration, intent-based query routing, REST APIs, and full-stack development**.
 
 ---
 
 ## ✨ Key Features
 
-### 🌦 Real-Time Weather Monitoring
+### 🤖 1. Gemini-Powered AI Assistant
 
-* Search weather for any city worldwide
-* Live temperature updates
-* Weather conditions
-* Humidity information
-* Wind speed details
-* Dynamic weather chart visualization
+- Integrated the **Google Gemini 2.5 Flash API** for natural-language processing and AI-generated responses.
+- Implemented **intent-based query routing** to identify requests related to weather, news, GitHub activity, tasks, and daily briefings.
+- Connected the AI assistant to backend functions that retrieve relevant information from external APIs and MongoDB.
+- Supports natural-language questions through an interactive React interface.
 
-### 📰 Technology News Feed
+### ☀️ 2. AI-Generated Daily Briefing
 
-* Fetches latest technology news in real time
-* Displays top headlines from trusted sources
-* Direct links to full articles
+The **Generate My Day** feature creates a personalized productivity briefing using information collected from multiple sources.
 
-### 💻 GitHub Activity Tracker
+It combines:
+- Current weather information for Mumbai.
+- Recent technology news headlines.
+- Tasks stored in the database.
+- Gemini-generated recommendations and suggested focus areas.
 
-* View recent GitHub activity
-* Repository event tracking
-* Developer productivity insights
-* Dynamic GitHub username support
+The collected information is incorporated into a structured prompt to generate a concise daily summary.
 
-### 📋 Task Management System
+### 🌦️ 3. Weather Monitoring
 
-* Add new tasks
-* Delete tasks
-* Persistent storage using MongoDB Atlas
-* Real-time updates
+- Retrieves current weather information using the **OpenWeather API**.
+- Allows users to search for weather conditions by city.
+- Displays temperature, weather conditions, humidity, and wind speed.
+- Presents weather information through a dedicated React component.
 
-### 🤖 AI Agent (Gemini Powered)
+### 📰 4. Technology News Feed
 
-* Natural language interaction
-* Tool-based responses
-* Intelligent query routing
-* Real-time information retrieval
+- Retrieves technology headlines using the **NewsAPI**.
+- Displays article titles and links to the original sources.
+- Allows users to open articles directly from the dashboard.
 
-### ☀️ Generate My Day
+### 💻 5. GitHub Activity Tracker
 
-A personalized AI-generated daily briefing that combines:
+- Retrieves recent public GitHub events using the **GitHub REST API**.
+- Supports searching for GitHub usernames.
+- Displays recent event types and associated repository names.
+- Helps users inspect public developer activity from the dashboard.
 
-* Current weather
-* Latest tech news
-* Existing tasks
+### 📋 6. Task Management
 
-The AI agent analyzes all available information and generates a concise productivity-focused summary for the user.
+- Add tasks through the dashboard interface.
+- Store task information in MongoDB.
+- Retrieve saved tasks from the backend.
+- Include existing tasks in the AI-generated daily briefing.
 
 ---
 
-## 🏗 System Architecture
+## 🛠️ Tech Stack
+
+| Category | Technologies |
+|---|---|
+| Frontend | React.js, JavaScript, HTML5, CSS3 |
+| UI Components | React components, custom CSS |
+| Data Visualization | Recharts |
+| HTTP Client | Axios |
+| Backend | Python, FastAPI |
+| AI and Generative AI | Google Gemini API, Gemini 2.5 Flash |
+| AI Workflow | Prompt engineering, intent-based query routing |
+| Database | MongoDB, MongoDB Atlas |
+| External APIs | OpenWeather API, NewsAPI, GitHub REST API |
+| Environment Configuration | python-dotenv |
+| HTTP Requests | Python Requests |
+| Development Tools | Git, GitHub, npm, Uvicorn |
+
+---
+
+## 🏗️ System Architecture
 
 ```text
-React Frontend
-       │
-       ▼
-FastAPI Backend
-       │
-       ▼
-AI Agent Layer
-       │
- ┌─────┼─────────────┐
- ▼     ▼             ▼
-Weather API     News API
-GitHub API      MongoDB Atlas
-       │
-       ▼
-   Gemini AI
+                 ┌─────────────────────────┐
+                 │       React Frontend    │
+                 │                         │
+                 │  Weather | News         │
+                 │  GitHub  | Tasks        │
+                 │  AI Assistant           │
+                 └────────────┬────────────┘
+                              │
+                         Axios Requests
+                              │
+                              ▼
+                 ┌─────────────────────────┐
+                 │      FastAPI Backend    │
+                 │                         │
+                 │  REST API Endpoints     │
+                 │  Request Processing     │
+                 └────────────┬────────────┘
+                              │
+                              ▼
+                 ┌─────────────────────────┐
+                 │     AI Agent Layer      │
+                 │                         │
+                 │  Intent-Based Routing   │
+                 │  Data Retrieval         │
+                 │  Prompt Construction    │
+                 └───────┬────────┬────────┘
+                         │        │
+              ┌──────────┘        └──────────┐
+              ▼                              ▼
+    ┌───────────────────┐         ┌───────────────────┐
+    │ External Services │         │  MongoDB Database │
+    │                   │         │                   │
+    │ OpenWeather API   │         │ Tasks Collection  │
+    │ NewsAPI            │         │                   │
+    │ GitHub REST API    │         └───────────────────┘
+    └─────────┬─────────┘
+              │
+              ▼
+    ┌────────────────────┐
+    │ Google Gemini API  │
+    │                    │
+    │ AI Responses       │
+    │ Daily Briefings    │
+    └────────────────────┘
 ```
 
 ---
 
-## 🛠 Tech Stack
+## 🧠 AI Agent Workflow
 
-### Frontend
+The AI assistant uses **intent-based routing** to select an appropriate backend function for a user's request.
 
-* React.js
-* Axios
-* CSS3
-* Recharts
+### Step 1: Receive User Query
 
-### Backend
+The user enters a natural-language question through the React interface.
 
-* FastAPI
-* Python
-* Requests
+Example:
 
-### Database
+```text
+Show me the latest technology news.
+```
 
-* MongoDB Atlas
+### Step 2: Route the Query
 
-### AI
+The FastAPI backend passes the query to the agent service.
 
-* Google Gemini API
+The service checks for keywords associated with supported categories:
 
-### External APIs
+- Weather
+- Tasks
+- News
+- GitHub
+- Daily briefing
 
-* OpenWeather API
-* News API
-* GitHub API
+### Step 3: Retrieve Relevant Information
+
+Based on the detected intent, the backend invokes the corresponding function.
+
+For example, a news request retrieves technology headlines from NewsAPI, while a task request retrieves saved tasks from MongoDB.
+
+### Step 4: Generate an AI Response
+
+For general queries, the application sends the prompt to **Google Gemini 2.5 Flash**.
+
+For daily briefings, the backend first gathers weather information, news headlines, and saved tasks, then combines them into a structured prompt for Gemini.
+
+### Step 5: Display the Result
+
+The backend returns the response to the React frontend, where the AI assistant displays it to the user.
 
 ---
 
-## 📂 Project Structure
+## 🔄 Generate My Day Workflow
 
 ```text
-ai-agent-dashboard/
+            User Clicks
+          "Generate My Day"
+                  |
+                  ▼
+           FastAPI Backend
+                  |
+                  ▼
+          AI Agent Service
+                  |
+        ┌─────────┼─────────┐
+        ▼         ▼         ▼
+     Weather     News      Tasks
+        |         |         |
+        ▼         ▼         ▼
+   OpenWeather  NewsAPI   MongoDB
+        |         |         |
+        └─────────┼─────────┘
+                  |
+                  ▼
+          Structured Prompt
+                  |
+                  ▼
+        Google Gemini 2.5 Flash
+                  |
+                  ▼
+        Personalized Daily
+             Briefing
+                  |
+                  ▼
+           React Dashboard
+```
 
+---
+
+## 📁 Project Structure
+
+```text
+AI-Agent-Dashboard/
+│
+├── backend/
+│   ├── app/
+│   │   ├── database/
+│   │   │   └── connection.py
+│   │   │
+│   │   ├── routes/
+│   │   │   ├── agent.py
+│   │   │   ├── github.py
+│   │   │   ├── news.py
+│   │   │   ├── tasks.py
+│   │   │   └── weather.py
+│   │   │
+│   │   ├── services/
+│   │   │   ├── agent_service.py
+│   │   │   ├── gemini_service.py
+│   │   │   ├── github_service.py
+│   │   │   ├── news_service.py
+│   │   │   └── weather_service.py
+│   │   │
+│   │   └── main.py
+│   │
+│   ├── requirements.txt
+│   └── test_model.py
+│
 ├── frontend/
+│   ├── public/
 │   ├── src/
+│   │   ├── assets/
 │   │   ├── components/
 │   │   │   ├── Agent.jsx
-│   │   │   ├── Weather.jsx
-│   │   │   ├── WeatherChart.jsx
-│   │   │   ├── News.jsx
 │   │   │   ├── Github.jsx
-│   │   │   └── Tasks.jsx
+│   │   │   ├── News.jsx
+│   │   │   ├── Tasks.jsx
+│   │   │   ├── Weather.jsx
+│   │   │   └── WeatherChart.jsx
 │   │   │
 │   │   ├── services/
 │   │   │   └── api.js
 │   │   │
 │   │   ├── App.jsx
-│   │   └── App.css
-│
-├── backend/
-│   ├── app/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── database/
-│   │   └── main.py
+│   │   ├── App.css
+│   │   ├── index.css
+│   │   └── main.jsx
 │   │
-│   └── .env
+│   ├── package.json
+│   └── vite.config.js
 │
+├── .gitignore
 └── README.md
 ```
 
 ---
 
-## ⚙️ Installation & Setup
+## ⚙️ Installation and Setup
 
-### Clone Repository
+### Prerequisites
+
+Make sure you have installed:
+
+- Python 3.10 or a compatible version supported by the dependencies.
+- Node.js and npm.
+- A MongoDB database, either local MongoDB or MongoDB Atlas.
+- API keys for Google Gemini, OpenWeather, and NewsAPI.
+
+### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd ai-agent-dashboard
+git clone https://github.com/PrachiYargatti/AI-Agent-Dashboard.git
+cd AI-Agent-Dashboard
 ```
 
----
+### 2. Configure the Backend
 
-### Backend Setup
+Navigate to the backend directory:
 
 ```bash
 cd backend
+```
 
-py -m venv venv
+Create a virtual environment:
 
+```bash
+python -m venv venv
+```
+
+Activate it on Windows:
+
+```bash
 venv\Scripts\activate
+```
 
+On macOS or Linux:
+
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-Create `.env`
+### 3. Configure Environment Variables
+
+Create a `.env` file inside the `backend/` directory:
 
 ```env
-OPENWEATHER_API_KEY=YOUR_KEY
-NEWS_API_KEY=YOUR_KEY
-GEMINI_API_KEY=YOUR_KEY
-MONGODB_URI=YOUR_MONGODB_URI
+GEMINI_API_KEY=your_gemini_api_key
+OPENWEATHER_API_KEY=your_openweather_api_key
+NEWS_API_KEY=your_newsapi_key
+MONGO_URI=your_mongodb_connection_string
+GITHUB_USERNAME=your_github_username
 ```
 
-Run Backend
+**Important:**
+- `GEMINI_API_KEY` is used to authenticate requests to the Gemini API.
+- `OPENWEATHER_API_KEY` is used to retrieve weather information.
+- `NEWS_API_KEY` is used to retrieve technology headlines.
+- `MONGO_URI` is used by the MongoDB connection module.
+- `GITHUB_USERNAME` is used by the AI agent's GitHub activity retrieval function.
+
+Keep your `.env` file private. Never commit API keys or database credentials to GitHub.
+
+### 4. Start the Backend
+
+From the `backend/` directory, run:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Backend URL:
+The backend will run at:
 
 ```text
 http://127.0.0.1:8000
 ```
 
----
+Open the interactive API documentation at:
 
-### Frontend Setup
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 5. Configure the Frontend
+
+Open a new terminal and navigate to the frontend directory:
 
 ```bash
 cd frontend
+```
 
+Install dependencies:
+
+```bash
 npm install
+```
 
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-Frontend URL:
+Vite will display the local frontend address, normally:
 
 ```text
 http://localhost:5173
 ```
 
+**API configuration:** The current `frontend/src/services/api.js` file uses the deployed backend URL directly. For local development, change the Axios `baseURL` to `http://127.0.0.1:8000`.
+
 ---
 
-## 🔄 Application Workflow
+## 🔌 Backend API Endpoints
 
-### Weather Flow
+The main FastAPI application exposes the following endpoints:
 
-```text
-User
- ↓
-Search City
- ↓
-React
- ↓
-FastAPI
- ↓
-OpenWeather API
- ↓
-Dashboard
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Check whether the backend is running |
+| GET | `/weather?city=Pune` | Retrieve current weather for a city |
+| GET | `/github?username=octocat` | Retrieve recent public GitHub events |
+| GET | `/news` | Retrieve technology headlines |
+| POST | `/agent` | Submit a query to the AI assistant |
+| GET | `/tasks` | Retrieve saved tasks |
+| POST | `/tasks` | Add a task to MongoDB |
+
+### Example: Ask the AI Agent
+
+**Request:**
+
+```http
+POST /agent
+Content-Type: application/json
 ```
 
-### AI Agent Flow
-
-```text
-User Query
- ↓
-Agent Router
- ↓
-Weather / News / GitHub / Tasks
- ↓
-Gemini
- ↓
-Response
+```json
+{
+  "query": "Show me the latest technology news"
+}
 ```
 
-### Generate My Day Flow
+**Response format:**
 
-```text
-Weather
-   +
-News
-   +
-Tasks
-   ↓
-Gemini
-   ↓
-Daily Briefing
+```json
+{
+  "response": "The latest technology news headlines..."
+}
 ```
 
----
-
-## 🎯 Design Decisions
-
-### Why FastAPI?
-
-* High performance
-* Easy API development
-* Excellent documentation support
-
-### Why React?
-
-* Component-based architecture
-* Fast UI updates
-* Strong ecosystem
-
-### Why MongoDB Atlas?
-
-* Cloud-hosted database
-* Easy integration
-* Flexible document model
-
-### Why Gemini?
-
-* Fast inference
-* Strong reasoning capabilities
-* Effective tool integration
+The exact response depends on the query, API availability, and Gemini's generated output.
 
 ---
 
-## 🚧 Future Improvements
+## 🗄️ Database
 
-* User authentication
-* Dark/Light theme toggle
-* Calendar integration
-* Email summaries
-* Task completion tracking
-* Multi-user support
-* Weather forecast analytics
-* Notification system
-* AI chat history
-* Dashboard personalization
+The project uses **MongoDB** to store task information.
 
----
+The database connection is configured in:
 
-## 📸 Screenshots
+```text
+backend/app/database/connection.py
+```
 
-Add screenshots here before submission:
+The application uses the database:
 
-### Dashboard
+```text
+ai_dashboard
+```
 
-[Dashboard Screenshot]
+The task collection is:
 
-### AI Agent
+```text
+tasks
+```
 
-[Agent Screenshot]
+A task can contain fields such as:
 
-### Generate My Day
+```json
+{
+  "title": "Complete AI project documentation",
+  "status": "Pending"
+}
+```
 
-[Daily Briefing Screenshot]
-
-### Task Manager
-
-[Task Manager Screenshot]
+The task structure is based on the data submitted by the frontend.
 
 ---
 
-## 🎥 Demo Highlights
+## 🎨 Frontend Components
 
-The demonstration showcases:
+| Component | Responsibility |
+|---|---|
+| `App.jsx` | Organizes the dashboard layout |
+| `Agent.jsx` | Provides AI chat and daily briefing interactions |
+| `Weather.jsx` | Displays weather information and city search |
+| `WeatherChart.jsx` | Visualizes temperature data using Recharts |
+| `News.jsx` | Displays technology headlines |
+| `Github.jsx` | Searches and displays public GitHub activity |
+| `Tasks.jsx` | Supports adding and displaying tasks |
+| `api.js` | Configures the Axios client for backend communication |
 
-* Real-time weather retrieval
-* Live technology news
-* GitHub activity tracking
-* MongoDB task persistence
-* AI-powered assistant
-* Personalized daily briefing generation
+The interface uses reusable React components to separate individual dashboard features.
 
 ---
 
-## 👨‍💻 Author
+## 🔐 Security and Configuration
 
-Developed as part of the AI Agent Dashboard Technical Assessment.
+- Store API keys and database credentials in environment variables.
+- Never upload the `.env` file to a public repository.
+- Configure CORS for trusted frontend origins only.
+- Validate and sanitize user input before processing requests.
+- Add request timeouts, rate limiting, and robust error handling before production deployment.
+- Protect database access with appropriate MongoDB credentials and network restrictions.
 
-Built using React, FastAPI, MongoDB Atlas, Gemini AI, OpenWeather API, News API, GitHub API, and Recharts.
+---
+
+## ⚠️ Current Limitations
+
+- The AI agent uses **keyword-based intent routing**, rather than a fully autonomous planning or tool-calling framework.
+- The weather chart currently uses **sample temperature data**, not a live forecast returned by OpenWeather.
+- The task API currently implements retrieval and creation in the main application. The frontend also contains a delete-task request, but the corresponding delete endpoint is not implemented in `main.py`.
+- Weather, news, GitHub, and Gemini features depend on external service availability and valid configuration.
+- The current implementation does not include user authentication or per-user task isolation.
+- API error handling and production security can be improved before public deployment.
+
+---
+
+## 🚀 Future Enhancements
+
+Potential improvements include:
+
+- Add **LLM-based tool calling** and more flexible agent orchestration.
+- Introduce structured output validation for AI-generated responses.
+- Add task completion, editing, deletion, priorities, and deadlines.
+- Implement authentication and user-specific dashboards.
+- Replace sample chart data with historical weather or forecast data.
+- Add automated backend and frontend tests.
+- Improve API retries, logging, and rate-limit handling.
+- Add conversation history and persistent AI chat sessions.
+- Deploy the application with environment-specific configuration and production monitoring.
+
+---
+
+## 🎯 Project Highlights
+
+This project demonstrates practical experience with:
+
+- **Generative AI and LLM integration** using the Google Gemini API.
+- **Prompt engineering** for structured, context-aware daily briefings.
+- **AI agent workflows** using intent-based query routing.
+- **Python and FastAPI** for backend development.
+- **REST API integration** with external data sources.
+- **MongoDB** for persistent task storage.
+- **React.js** for an interactive, component-based dashboard.
