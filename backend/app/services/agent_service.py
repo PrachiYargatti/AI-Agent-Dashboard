@@ -1,116 +1,96 @@
-import os
-import requests
+"""Rule-based AI agent.
 
-from dotenv import load_dotenv
+Queries about weather, tasks, news or GitHub are routed to the matching data
+service. "Generate my day" combines several sources into one Gemini prompt.
+Anything else is passed straight to Gemini as a general question.
+"""
 
+import re
+from datetime import datetime
+
+from app import config
+from app.services import github_service, news_service, task_service, weather_service
+from app.services.errors import ServiceError
 from app.services.gemini_service import ask_gemini
-from app.database.connection import tasks_collection
 
-load_dotenv()
+BRIEFING_PHRASES = ("generate my day", "daily briefing", "my day")
+
+# Captures the city in phrases like "weather in New York today".
+CITY_PATTERN = re.compile(
+    r"\b(?:in|for|at)\s+([^\W\d_][\w .'-]*?)\s*"
+    r"(?:\b(?:today|now|tomorrow|tonight|please)\b|[?.!,]|$)",
+    re.IGNORECASE,
+)
+
+NOT_A_CITY = {"today", "tomorrow", "tonight", "now", "me", "us", "the weekend", "this week"}
 
 
-def get_weather():
+def extract_city(query: str) -> str:
+    """Return the city mentioned in a weather query, or the default city."""
+    match = CITY_PATTERN.search(query)
 
-    api_key = os.getenv("OPENWEATHER_API_KEY")
+    if match:
+        city = match.group(1).strip()
+        if city.lower() not in NOT_A_CITY:
+            return city
 
-    url = (
-        f"https://api.openweathermap.org/data/2.5/weather"
-        f"?q=Mumbai"
-        f"&appid={api_key}"
-        f"&units=metric"
+    return config.DEFAULT_CITY
+
+
+def _weather_text(query: str) -> str:
+    return weather_service.describe_weather(
+        weather_service.get_current_weather(extract_city(query))
     )
 
-    data = requests.get(url).json()
 
-    return (
-        f"Weather in {data['name']}: "
-        f"{data['main']['temp']}°C, "
-        f"{data['weather'][0]['main']}"
-    )
-
-
-def get_news():
-
-    api_key = os.getenv("NEWS_API_KEY")
-
-    url = (
-        f"https://newsapi.org/v2/top-headlines"
-        f"?category=technology"
-        f"&language=en"
-        f"&pageSize=5"
-        f"&apiKey={api_key}"
-    )
-
-    data = requests.get(url).json()
-
-    headlines = []
-
-    for article in data.get("articles", []):
-
-        headlines.append(
-            article.get("title", "")
-        )
-
-    return "\n".join(headlines)
+def _news_text() -> str:
+    headlines = [item["title"] for item in news_service.get_tech_news()]
+    if not headlines:
+        return "No headlines found."
+    return "\n".join(f"{i}. {title}" for i, title in enumerate(headlines, start=1))
 
 
-def get_tasks():
-
-    tasks = []
-
-    for task in tasks_collection.find():
-
-        title = task.get("title")
-
-        if title:
-            tasks.append(title)
-
-    if len(tasks) == 0:
+def _tasks_text() -> str:
+    titles = [task["title"] for task in task_service.list_tasks() if task.get("title")]
+    if not titles:
         return "No tasks found."
-
-    return "\n".join(tasks)
-
-
-def get_github():
-
-    username = os.getenv("GITHUB_USERNAME")
-
-    url = f"https://api.github.com/users/{username}/events"
-
-    events = requests.get(url).json()
-
-    activities = []
-
-    for event in events[:5]:
-
-        activities.append(
-            f"{event['type']} - {event['repo']['name']}"
-        )
-
-    return "\n".join(activities)
+    return "\n".join(f"- {title}" for title in titles)
 
 
-def generate_my_day():
+def _github_text() -> str:
+    events = github_service.get_recent_activity(config.GITHUB_USERNAME)
+    if not events:
+        return "No recent public GitHub activity."
+    return "\n".join(f"- {event['type']}: {event['repo']}" for event in events)
 
-    weather = get_weather()
 
-    news = get_news()
+def _safe(section, *args) -> str:
+    """Run one data source; a failing source must not break the whole briefing."""
+    try:
+        return section(*args)
+    except ServiceError:
+        return "Unavailable right now."
 
-    tasks = get_tasks()
 
-    prompt = f"""
-You are a productivity assistant.
+def generate_my_day() -> str:
+    weather = _safe(_weather_text, config.DEFAULT_CITY)
+    news = _safe(_news_text)
+    tasks = _safe(_tasks_text)
+    today = datetime.now().strftime("%A, %d %B %Y")
+
+    prompt = f"""You are a productivity assistant. Today is {today}.
 
 Weather:
 {weather}
 
-News:
+Top tech news:
 {news}
 
-Tasks:
+My tasks:
 {tasks}
 
-Generate a concise daily briefing.
+Write a concise daily briefing (under 150 words) using only the information above.
+If a section says it is unavailable, mention that briefly instead of inventing details.
 
 Format:
 
@@ -128,32 +108,21 @@ Tasks:
 Recommended Focus:
 ...
 """
-
     return ask_gemini(prompt)
 
 
-def route_query(query):
+def route_query(query: str) -> str:
+    text = query.lower()
 
-    query = query.lower()
-
-    if "weather" in query:
-        return get_weather()
-
-    elif "task" in query:
-        return get_tasks()
-
-    elif "news" in query:
-        return get_news()
-
-    elif "github" in query:
-        return get_github()
-
-    elif (
-        "generate my day" in query
-        or "daily briefing" in query
-        or "my day" in query
-    ):
+    if any(phrase in text for phrase in BRIEFING_PHRASES):
         return generate_my_day()
+    if "weather" in text:
+        return _weather_text(query)
+    if "task" in text or "todo" in text or "to-do" in text:
+        return _tasks_text()
+    if "news" in text or "headline" in text:
+        return _news_text()
+    if "github" in text:
+        return _github_text()
 
-    else:
-        return ask_gemini(query)
+    return ask_gemini(query)

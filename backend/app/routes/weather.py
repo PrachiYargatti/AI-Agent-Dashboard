@@ -1,52 +1,24 @@
-from fastapi import APIRouter
-import requests
-import os
-from dotenv import load_dotenv
+from fastapi import APIRouter, Query
 
-load_dotenv()
+from app import config
+from app.services import weather_service
+from app.services.errors import ServiceError
 
-router = APIRouter(
-    prefix="/weather",
-    tags=["Weather"]
-)
+router = APIRouter(prefix="/weather", tags=["Weather"])
 
-@router.get("/")
-def get_weather(city: str = "Pune"):
 
-    try:
+def _clean_city(city: str) -> str:
+    city = city.strip()
+    if not city:
+        raise ServiceError("City is required.", 400)
+    return city
 
-        api_key = os.getenv(
-            "OPENWEATHER_API_KEY"
-        )
 
-        url = (
-            f"https://api.openweathermap.org/data/2.5/weather"
-            f"?q={city}"
-            f"&appid={api_key}"
-            f"&units=metric"
-        )
+@router.get("")
+def current_weather(city: str = Query(config.DEFAULT_CITY, max_length=100)):
+    return weather_service.get_current_weather(_clean_city(city))
 
-        response = requests.get(url)
 
-        data = response.json()
-
-        if response.status_code != 200:
-
-            return {
-                "error": "City not found"
-            }
-
-        return {
-            "city": data["name"],
-            "temperature": data["main"]["temp"],
-            "condition": data["weather"][0]["main"],
-            "humidity": data["main"]["humidity"],
-            "wind_speed": data["wind"]["speed"]
-        }
-
-    except Exception:
-
-        return {
-            "error":
-            "Unable to fetch weather data"
-        }
+@router.get("/forecast")
+def forecast(city: str = Query(config.DEFAULT_CITY, max_length=100)):
+    return weather_service.get_forecast(_clean_city(city))

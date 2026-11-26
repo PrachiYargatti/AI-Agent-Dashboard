@@ -1,65 +1,31 @@
-import { useEffect, useState } from "react";
-import api from "../services/api";
+import useApi from "../hooks/useApi";
 
 function News() {
-
-  const [news, setNews] = useState([]);
-
-  useEffect(() => {
-
-    fetchNews();
-
-  }, []);
-
-  const fetchNews = async () => {
-
-    try {
-
-      const response =
-        await api.get("/news");
-
-      setNews(response.data);
-
-    } catch (error) {
-
-      console.error(error);
-    }
-  };
+  const { data, loading, error } = useApi("/news");
+  const news = Array.isArray(data) ? data : [];
 
   return (
-
     <div className="card">
-
       <h2>📰 Tech News</h2>
 
       <div className="news-container">
-
-        {
-          Array.isArray(news) && news.length > 0
-            ? news.map((item, index) => (
-
-                <div
-                  key={index}
-                  className="news-item"
-                >
-
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="news-link"
-                  >
-                    {item.title}
-                  </a>
-
-                </div>
-
-              ))
-            : <p>No news available</p>
-        }
-
+        {loading ? (
+          <p className="loading-state">Loading latest stories...</p>
+        ) : error ? (
+          <p className="empty-state">{error}</p>
+        ) : news.length === 0 ? (
+          <p className="empty-state">No news available</p>
+        ) : (
+          news.map((item, index) => (
+            <div key={`${item.title}-${index}`} className="news-item">
+              <a href={item.url} target="_blank" rel="noreferrer" className="news-link">
+                {item.title}
+              </a>
+              {item.source ? <span>{item.source}</span> : null}
+            </div>
+          ))
+        )}
       </div>
-
     </div>
   );
 }

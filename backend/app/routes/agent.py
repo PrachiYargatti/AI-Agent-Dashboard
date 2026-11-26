@@ -1,26 +1,19 @@
+from typing import Annotated
+
 from fastapi import APIRouter
+from pydantic import BaseModel, StringConstraints
+
+from app.services.agent_service import route_query
 
 router = APIRouter(prefix="/agent", tags=["AI Agent"])
 
-@router.post("/")
-def ask_agent(data: dict):
+Query = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
-    query = data.get("query", "")
 
-    if "weather" in query.lower():
-        return {
-            "response":
-            "Current weather in Pune is 30°C and Cloudy."
-        }
+class AgentRequest(BaseModel):
+    query: Query
 
-    elif "github" in query.lower():
-        return {
-            "response":
-            "You have 3 open PRs and 2 issues."
-        }
 
-    else:
-        return {
-            "response":
-            f"You asked: {query}"
-        }
+@router.post("")
+def ask_agent(request: AgentRequest):
+    return {"response": route_query(request.query)}

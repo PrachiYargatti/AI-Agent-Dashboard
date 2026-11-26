@@ -1,10 +1,11 @@
-# @app.get("/github")
-# def github():
+from fastapi import APIRouter, Query
 
-#     username = "PrachiYargatti"
+from app import config
+from app.services import github_service
 
-#     url = f"https://api.github.com/users/{username}/events"
+router = APIRouter(prefix="/github", tags=["GitHub"])
 
-#     events = requests.get(url).json()
 
-#     return events[:5]
+@router.get("")
+def github_activity(username: str = Query(config.GITHUB_USERNAME, max_length=60)):
+    return github_service.get_recent_activity(username)

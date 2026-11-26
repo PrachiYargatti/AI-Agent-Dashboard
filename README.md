@@ -1,343 +1,143 @@
 # AI Agent Dashboard
 
-## 🚀 Project Overview
+A full-stack productivity dashboard for busy IT professionals. It brings live weather, tech news, GitHub activity and a persistent task list into one page, and adds an AI agent (Google Gemini) that answers questions and writes a personalised daily briefing.
 
-AI Agent Dashboard is a full-stack intelligent productivity dashboard built for busy IT professionals who need a single place to monitor important information, manage tasks, and interact with an AI-powered assistant.
+**Live demo:** https://ai-agent-dashboard-eta-fawn.vercel.app  
+**API:** https://ai-agent-dashboard-api-ghad.onrender.com (free tier, so the first request after a quiet period can take up to a minute while the server wakes up)
 
-The dashboard combines real-time data from external APIs with an AI agent powered by Gemini to provide actionable insights, answer user queries, and generate personalized daily briefings.
+## Features
 
----
+- **Weather**: search any city for temperature, condition, humidity and wind, plus a 5-day high/low forecast chart built from real forecast data.
+- **Tech news**: top technology headlines with source and link.
+- **GitHub activity**: recent public events for any username.
+- **Tasks**: add and delete tasks, stored in MongoDB Atlas.
+- **AI agent**: ask in natural language. Questions about weather, news, GitHub or tasks are answered from live data; anything else goes to Gemini.
+- **Generate My Day**: combines weather, headlines and your tasks into one short briefing written by Gemini. If one data source is down, the briefing still generates and says that section is unavailable.
 
-## ✨ Key Features
-
-### 🌦 Real-Time Weather Monitoring
-
-* Search weather for any city worldwide
-* Live temperature updates
-* Weather conditions
-* Humidity information
-* Wind speed details
-* Dynamic weather chart visualization
-
-### 📰 Technology News Feed
-
-* Fetches latest technology news in real time
-* Displays top headlines from trusted sources
-* Direct links to full articles
-
-### 💻 GitHub Activity Tracker
-
-* View recent GitHub activity
-* Repository event tracking
-* Developer productivity insights
-* Dynamic GitHub username support
-
-### 📋 Task Management System
-
-* Add new tasks
-* Delete tasks
-* Persistent storage using MongoDB Atlas
-* Real-time updates
-
-### 🤖 AI Agent (Gemini Powered)
-
-* Natural language interaction
-* Tool-based responses
-* Intelligent query routing
-* Real-time information retrieval
-
-### ☀️ Generate My Day
-
-A personalized AI-generated daily briefing that combines:
-
-* Current weather
-* Latest tech news
-* Existing tasks
-
-The AI agent analyzes all available information and generates a concise productivity-focused summary for the user.
-
----
-
-## 🏗 System Architecture
+## Architecture
 
 ```text
-React Frontend
-       │
-       ▼
-FastAPI Backend
-       │
-       ▼
-AI Agent Layer
-       │
- ┌─────┼─────────────┐
- ▼     ▼             ▼
-Weather API     News API
-GitHub API      MongoDB Atlas
-       │
-       ▼
-   Gemini AI
+React (Vite) ──HTTP──▶ FastAPI
+                         │
+                routes → services
+                         │
+      ┌──────────┬───────┼──────────┬──────────────┐
+      ▼          ▼       ▼          ▼              ▼
+ OpenWeather   NewsAPI  GitHub   MongoDB Atlas   Gemini
 ```
 
----
+Routes only validate input and call a service. Services talk to the outside world and raise a `ServiceError` with an HTTP status, which `main.py` turns into a JSON `{"detail": "..."}` response. The frontend shows that message directly.
 
-## 🛠 Tech Stack
+### How the agent works
 
-### Frontend
+The agent is **rule-based routing with an LLM fallback**:
 
-* React.js
-* Axios
-* CSS3
-* Recharts
+1. "generate my day", "daily briefing" or "my day" builds a briefing prompt from weather, news and tasks and sends it to Gemini.
+2. Queries mentioning weather, tasks, news or GitHub are answered from the matching service. The city is parsed from phrases like "weather in Mumbai".
+3. Everything else is sent to Gemini as a general question.
 
-### Backend
+Keyword routing is simple, fast and predictable, but it is not Gemini function calling (see Future improvements).
 
-* FastAPI
-* Python
-* Requests
+## Tech stack
 
-### Database
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, Vite, Axios, Recharts, CSS |
+| Backend | Python, FastAPI, Uvicorn, Requests, Pydantic |
+| Database | MongoDB Atlas (PyMongo) |
+| AI | Google Gemini (`gemini-2.5-flash`) |
+| External APIs | OpenWeather, NewsAPI, GitHub REST API |
+| Hosting | Vercel (frontend), Render (backend) |
 
-* MongoDB Atlas
+## API
 
-### AI
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/` | Health check |
+| GET | `/weather?city=Pune` | Current weather |
+| GET | `/weather/forecast?city=Pune` | Daily high/low for the next 5 days |
+| GET | `/news` | Top 5 technology headlines |
+| GET | `/github?username=octocat` | 5 most recent public events |
+| GET | `/tasks` | List tasks |
+| POST | `/tasks` | Create a task (`{"title": "...", "status": "Pending"}`) |
+| DELETE | `/tasks/{task_id}` | Delete a task |
+| POST | `/agent` | Ask the agent (`{"query": "..."}`) |
 
-* Google Gemini API
+Interactive docs are available at `/docs` when the backend is running. Errors use proper status codes (400 invalid input, 404 not found, 429 rate limited, 502 upstream failure, 503 not configured or database unavailable).
 
-### External APIs
-
-* OpenWeather API
-* News API
-* GitHub API
-
----
-
-## 📂 Project Structure
+## Project structure
 
 ```text
 ai-agent-dashboard/
-
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Agent.jsx
-│   │   │   ├── Weather.jsx
-│   │   │   ├── WeatherChart.jsx
-│   │   │   ├── News.jsx
-│   │   │   ├── Github.jsx
-│   │   │   └── Tasks.jsx
-│   │   │
-│   │   ├── services/
-│   │   │   └── api.js
-│   │   │
-│   │   ├── App.jsx
-│   │   └── App.css
-│
 ├── backend/
 │   ├── app/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── database/
-│   │   └── main.py
-│   │
-│   └── .env
-│
-└── README.md
+│   │   ├── main.py            # app, CORS, error handler, router wiring
+│   │   ├── config.py          # environment variables
+│   │   ├── routes/            # weather, news, github, tasks, agent
+│   │   ├── services/          # business logic and external API calls
+│   │   └── database/          # MongoDB connection
+│   ├── tests/                 # unit tests
+│   ├── scripts/               # helper scripts
+│   ├── requirements.txt
+│   └── .env.example
+└── frontend/
+    └── src/
+        ├── components/        # Weather, WeatherChart, News, Github, Tasks, Agent
+        ├── hooks/useApi.js    # shared data-fetching hook
+        └── services/api.js    # Axios instance and error helper
 ```
 
----
+## Getting started
 
-## ⚙️ Installation & Setup
+You need Python 3.10+, Node.js 18+, and API keys for OpenWeather, NewsAPI and Gemini, plus a MongoDB Atlas connection string.
 
-### Clone Repository
-
-```bash
-git clone <repository-url>
-cd ai-agent-dashboard
-```
-
----
-
-### Backend Setup
+### Backend
 
 ```bash
 cd backend
-
-py -m venv venv
-
-venv\Scripts\activate
-
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-Create `.env`
-
-```env
-OPENWEATHER_API_KEY=YOUR_KEY
-NEWS_API_KEY=YOUR_KEY
-GEMINI_API_KEY=YOUR_KEY
-MONGODB_URI=YOUR_MONGODB_URI
-```
-
-Run Backend
-
-```bash
+cp .env.example .env            # then fill in your keys
 uvicorn app.main:app --reload
 ```
 
-Backend URL:
+The API runs at http://127.0.0.1:8000.
 
-```text
-http://127.0.0.1:8000
-```
-
----
-
-### Frontend Setup
+### Frontend
 
 ```bash
 cd frontend
-
 npm install
-
 npm run dev
 ```
 
-Frontend URL:
+The app runs at http://localhost:5173 and talks to the local backend (set in `.env.development`). For a production build, set `VITE_API_URL` to your backend URL.
 
-```text
-http://localhost:5173
+### Tests and linting
+
+```bash
+cd backend && python -m unittest discover -s tests -t .
+cd frontend && npm run lint
 ```
 
----
+## Deployment
 
-## 🔄 Application Workflow
+- **Backend (Render):** root directory `backend`, build command `pip install -r requirements.txt`, start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Add the variables from `.env.example` in the dashboard, and add your frontend URL to `ALLOWED_ORIGINS`.
+- **Frontend (Vercel):** root directory `frontend`, and set `VITE_API_URL` to the Render URL.
 
-### Weather Flow
+## Design decisions
 
-```text
-User
- ↓
-Search City
- ↓
-React
- ↓
-FastAPI
- ↓
-OpenWeather API
- ↓
-Dashboard
-```
+- **FastAPI**: fast, type-driven validation, automatic API docs.
+- **React + Vite**: component-based UI with quick builds.
+- **MongoDB Atlas**: hosted database with a flexible document model, a good fit for simple task documents.
+- **Service layer**: keeps external calls out of the routes, so they are easy to test and replace.
+- **Graceful failure**: every outgoing call has a timeout, upstream errors are mapped to clear messages, and no secrets or stack traces are returned to the client.
 
-### AI Agent Flow
+## Future improvements
 
-```text
-User Query
- ↓
-Agent Router
- ↓
-Weather / News / GitHub / Tasks
- ↓
-Gemini
- ↓
-Response
-```
-
-### Generate My Day Flow
-
-```text
-Weather
-   +
-News
-   +
-Tasks
-   ↓
-Gemini
-   ↓
-Daily Briefing
-```
-
----
-
-## 🎯 Design Decisions
-
-### Why FastAPI?
-
-* High performance
-* Easy API development
-* Excellent documentation support
-
-### Why React?
-
-* Component-based architecture
-* Fast UI updates
-* Strong ecosystem
-
-### Why MongoDB Atlas?
-
-* Cloud-hosted database
-* Easy integration
-* Flexible document model
-
-### Why Gemini?
-
-* Fast inference
-* Strong reasoning capabilities
-* Effective tool integration
-
----
-
-## 🚧 Future Improvements
-
-* User authentication
-* Dark/Light theme toggle
-* Calendar integration
-* Email summaries
-* Task completion tracking
-* Multi-user support
-* Weather forecast analytics
-* Notification system
-* AI chat history
-* Dashboard personalization
-
----
-
-## 📸 Screenshots
-
-Add screenshots here before submission:
-
-### Dashboard
-
-[Dashboard Screenshot]
-
-### AI Agent
-
-[Agent Screenshot]
-
-### Generate My Day
-
-[Daily Briefing Screenshot]
-
-### Task Manager
-
-[Task Manager Screenshot]
-
----
-
-## 🎥 Demo Highlights
-
-The demonstration showcases:
-
-* Real-time weather retrieval
-* Live technology news
-* GitHub activity tracking
-* MongoDB task persistence
-* AI-powered assistant
-* Personalized daily briefing generation
-
----
-
-## 👨‍💻 Author
-
-Developed as part of the AI Agent Dashboard Technical Assessment.
-
-Built using React, FastAPI, MongoDB Atlas, Gemini AI, OpenWeather API, News API, GitHub API, and Recharts.
+- Use Gemini function calling so the model decides which tool to run.
+- User authentication and per-user tasks.
+- Task completion tracking.
+- Caching news responses to protect the NewsAPI free quota.
+- Chat history, calendar and email integrations.

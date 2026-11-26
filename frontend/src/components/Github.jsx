@@ -1,100 +1,74 @@
-import { useEffect, useState } from "react";
-import api from "../services/api";
+import { useState } from "react";
+import useApi from "../hooks/useApi";
+
+const EVENT_LABELS = {
+  PushEvent: "Pushed",
+  PullRequestEvent: "Pull request",
+  PullRequestReviewEvent: "Reviewed a pull request",
+  IssuesEvent: "Issue",
+  IssueCommentEvent: "Commented",
+  CreateEvent: "Created",
+  DeleteEvent: "Deleted",
+  WatchEvent: "Starred",
+  ForkEvent: "Forked",
+  ReleaseEvent: "Release",
+};
+
+const eventLabel = (type) => EVENT_LABELS[type] ?? (type ?? "Event").replace(/Event$/, "");
 
 function Github() {
-
-  const [activities, setActivities] = useState([]);
+  const [input, setInput] = useState("octocat");
   const [username, setUsername] = useState("octocat");
-  const [loading, setLoading] = useState(false);
 
-  const fetchGithub = async () => {
+  const { data, loading, error } = useApi("/github", { username });
+  const activities = Array.isArray(data) ? data : [];
 
-    try {
-
-      setLoading(true);
-
-      const response = await api.get(
-        `/github?username=${username}`
-      );
-
-      if (Array.isArray(response.data)) {
-
-        setActivities(response.data);
-
-      } else {
-
-        setActivities([]);
-
-      }
-
-    } catch (error) {
-
-      console.error(error);
-
-      setActivities([]);
-
-    } finally {
-
-      setLoading(false);
-
-    }
+  const search = () => {
+    const value = input.trim();
+    if (value) setUsername(value);
   };
 
-  useEffect(() => {
-
-    fetchGithub();
-
-  }, []);
-
   return (
-
     <div className="card">
-
       <h2>💻 GitHub Activity</h2>
 
-      <input
-        type="text"
-        value={username}
-        onChange={(e) =>
-          setUsername(e.target.value)
-        }
-        placeholder="GitHub username"
-      />
-
-      <button
-        onClick={fetchGithub}
-      >
-        Search
-      </button>
+      <div className="search-row">
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="GitHub username"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") search();
+          }}
+        />
+        <button className="primary-btn" onClick={search} disabled={loading}>
+          {loading ? "Loading..." : "Search"}
+        </button>
+      </div>
 
       {loading ? (
-
-        <p>Loading...</p>
-
+        <p className="loading-state">Loading recent activity...</p>
+      ) : error ? (
+        <p className="empty-state">{error}</p>
       ) : activities.length === 0 ? (
-
-        <p>No activity found</p>
-
+        <p className="empty-state">No recent public activity</p>
       ) : (
-
-        activities.map((activity, index) => (
-
-          <div
-            key={index}
-          >
-            <strong>
-              {activity.type}
-            </strong>
-
-            <br />
-
-            {activity.repo}
-          </div>
-
-        ))
-
+        <div className="tasks-list">
+          {activities.map((activity, index) => (
+            <div key={`${activity.type}-${activity.repo}-${activity.created_at}-${index}`} className="github-item">
+              <strong>{eventLabel(activity.type)}</strong>
+              {activity.repo ? (
+                <a href={`https://github.com/${activity.repo}`} target="_blank" rel="noreferrer">
+                  {activity.repo}
+                </a>
+              ) : (
+                <span>Unknown repository</span>
+              )}
+            </div>
+          ))}
+        </div>
       )}
-
     </div>
   );
 }

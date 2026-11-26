@@ -1,176 +1,85 @@
-import { useState, useEffect } from "react";
-import api from "../services/api";
+import { useState } from "react";
+import api, { getErrorMessage } from "../services/api";
+import useApi from "../hooks/useApi";
 
 function Tasks() {
-
-  const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const fetchTasks = async () => {
+  const { data, loading, error } = useApi("/tasks", null, reloadKey);
+  const tasks = Array.isArray(data) ? data.filter((task) => task.title) : [];
 
-    try {
-
-      const response = await api.get("/tasks");
-
-      console.log("Tasks:", response.data);
-
-      if (Array.isArray(response.data)) {
-
-        const validTasks = response.data.filter(
-          (task) => task.title
-        );
-
-        setTasks(validTasks);
-
-      } else {
-
-        setTasks([]);
-      }
-
-    } catch (error) {
-
-      console.error("Fetch Tasks Error:", error);
-
-      setTasks([]);
-    }
-  };
-
-  useEffect(() => {
-
-    fetchTasks();
-
-  }, []);
+  const reload = () => setReloadKey((key) => key + 1);
 
   const addTask = async () => {
-
-    if (!title.trim()) return;
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) return;
 
     try {
-
-      setLoading(true);
-
-      await api.post("/tasks", {
-        title: title,
-        status: "Pending"
-      });
-
+      setAdding(true);
+      setActionError("");
+      await api.post("/tasks", { title: trimmedTitle, status: "Pending" });
       setTitle("");
-
-      await fetchTasks();
-
-    } catch (error) {
-
-      console.error("Add Task Error:", error);
-
+      reload();
+    } catch (err) {
+      setActionError(getErrorMessage(err, "Unable to add the task."));
     } finally {
-
-      setLoading(false);
+      setAdding(false);
     }
   };
 
   const deleteTask = async (id) => {
-
     try {
-
+      setActionError("");
       await api.delete(`/tasks/${id}`);
-
-      await fetchTasks();
-
-    } catch (error) {
-
-      console.error("Delete Task Error:", error);
+      reload();
+    } catch (err) {
+      setActionError(getErrorMessage(err, "Unable to delete the task."));
     }
   };
 
   return (
-
     <div className="card">
-
-      <div className="card-header">
-
-        <h2>📋 Tasks</h2>
-
-      </div>
+      <h2>📋 Tasks</h2>
 
       <div className="task-input-container">
-
         <input
           type="text"
           placeholder="Add a new task..."
           value={title}
-          onChange={(e) =>
-            setTitle(e.target.value)
-          }
+          maxLength={200}
+          onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              addTask();
-            }
+            if (e.key === "Enter") addTask();
           }}
         />
-
-        <button
-          className="primary-btn"
-          onClick={addTask}
-          disabled={loading}
-        >
-          {loading ? "Adding..." : "Add"}
+        <button className="primary-btn" onClick={addTask} disabled={adding}>
+          {adding ? "Adding..." : "Add"}
         </button>
-
       </div>
+
+      {actionError && <p className="empty-state">{actionError}</p>}
 
       <div className="tasks-list">
-
-        {tasks.length === 0 ? (
-
-          <p>No tasks found</p>
-
+        {error ? (
+          <p className="empty-state">{error}</p>
+        ) : loading && tasks.length === 0 ? (
+          <p className="loading-state">Loading tasks...</p>
+        ) : tasks.length === 0 ? (
+          <p className="empty-state">No tasks found</p>
         ) : (
-
           tasks.map((task) => (
-
-            <div
-              key={task._id}
-              className="task-item"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                padding: "10px",
-                marginBottom: "10px",
-                borderRadius: "8px",
-                background: "#0f172a"
-              }}
-            >
-
-              <span>
-                {task.title}
-              </span>
-
-              <button
-                onClick={() =>
-                  deleteTask(task._id)
-                }
-                style={{
-                  background: "#ef4444",
-                  color: "white",
-                  border: "none",
-                  padding: "6px 12px",
-                  borderRadius: "6px",
-                  cursor: "pointer"
-                }}
-              >
+            <div key={task._id} className="task-item">
+              <span>{task.title}</span>
+              <button className="delete-btn" onClick={() => deleteTask(task._id)}>
                 Delete
               </button>
-
             </div>
-
           ))
-
         )}
-
       </div>
-
     </div>
   );
 }

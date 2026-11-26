@@ -1,10 +1,10 @@
 from fastapi import APIRouter
 
+from app.services import news_service
+
 router = APIRouter(prefix="/news", tags=["News"])
 
-@router.get("/")
+
+@router.get("")
 def latest_news():
-    return [
-        {"title": "AI Industry Update"},
-        {"title": "New Open Source Model Released"}
-    ]
+    return news_service.get_tech_news()
