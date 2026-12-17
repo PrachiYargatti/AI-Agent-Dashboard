@@ -1,4 +1,4 @@
-# 🤖 AI Agent Dashboard
+# AI Agent Dashboard
 
 A full-stack productivity dashboard for busy IT professionals. It brings live weather, tech news, GitHub activity and a persistent task list into one page, and adds an AI agent (Google Gemini) that answers questions and writes a personalised daily briefing.
 
@@ -11,7 +11,7 @@ A full-stack productivity dashboard for busy IT professionals. It brings live we
 - **Tech news**: top technology headlines with source and link.
 - **GitHub activity**: recent public events for any username.
 - **Tasks**: add and delete tasks, stored in MongoDB Atlas.
-- **AI agent**: ask in natural language. Questions about weather, news, GitHub or tasks are answered from live data; anything else goes to Gemini.
+- **AI agent**: ask in natural language. Gemini decides which declared tools to call; the backend executes them through an allow-listed dispatcher and returns an execution trace.
 - **Generate My Day**: combines weather, headlines and your tasks into one short briefing written by Gemini. If one data source is down, the briefing still generates and says that section is unavailable.
 
 ## Architecture
@@ -30,13 +30,15 @@ Routes only validate input and call a service. Services talk to the outside worl
 
 ### How the agent works
 
-The agent is **rule-based routing with an LLM fallback**:
+The agent uses **Gemini function calling with a controlled execution loop**:
 
-1. "generate my day", "daily briefing" or "my day" builds a briefing prompt from weather, news and tasks and sends it to Gemini.
-2. Queries mentioning weather, tasks, news or GitHub are answered from the matching service. The city is parsed from phrases like "weather in Mumbai".
-3. Everything else is sent to Gemini as a general question.
+1. The backend sends the user request and six function declarations to Gemini.
+2. Gemini chooses the relevant tool(s) and supplies structured arguments. It can request multiple tools for one question.
+3. The backend validates arguments and dispatches only to an allow-list: weather, tech news, GitHub activity, list tasks, create task and delete task. No arbitrary code execution is possible.
+4. Tool results are returned to Gemini, which produces the final natural-language response.
+5. The API returns a tool execution trace so the UI can show which tools ran and whether they succeeded. The agent supports up to five tool-call rounds per request.
 
-Keyword routing is simple, fast and predictable, but it is not Gemini function calling (see Future improvements).
+Task creation/deletion is available only when the user explicitly asks. Deletion requires the exact task ID; the agent must not guess it.
 
 ## Tech stack
 
@@ -45,7 +47,7 @@ Keyword routing is simple, fast and predictable, but it is not Gemini function c
 | Frontend | React 19, Vite, Axios, Recharts, CSS |
 | Backend | Python, FastAPI, Uvicorn, Requests, Pydantic |
 | Database | MongoDB Atlas (PyMongo) |
-| AI | Google Gemini (`gemini-2.5-flash`) |
+| AI | Google Gen AI SDK + Gemini function calling (`gemini-2.5-flash`) |
 | External APIs | OpenWeather, NewsAPI, GitHub REST API |
 | Hosting | Vercel (frontend), Render (backend) |
 
@@ -61,7 +63,7 @@ Keyword routing is simple, fast and predictable, but it is not Gemini function c
 | GET | `/tasks` | List tasks |
 | POST | `/tasks` | Create a task (`{"title": "...", "status": "Pending"}`) |
 | DELETE | `/tasks/{task_id}` | Delete a task |
-| POST | `/agent` | Ask the agent (`{"query": "..."}`) |
+| POST | `/agent` | Ask the agent (`{"query": "..."}`); returns `response` and `tool_calls` |
 
 Interactive docs are available at `/docs` when the backend is running. Errors use proper status codes (400 invalid input, 404 not found, 429 rate limited, 502 upstream failure, 503 not configured or database unavailable).
 
@@ -134,10 +136,20 @@ cd frontend && npm run lint
 - **Service layer**: keeps external calls out of the routes, so they are easy to test and replace.
 - **Graceful failure**: every outgoing call has a timeout, upstream errors are mapped to clear messages, and no secrets or stack traces are returned to the client.
 
-## Future improvements
+### Example agent request
 
-- Use Gemini function calling so the model decides which tool to run.
-- User authentication and per-user tasks.
-- Task completion tracking.
-- Caching news responses to protect the NewsAPI free quota.
-- Chat history, calendar and email integrations.
+```json
+{ "query": "Compare the weather in Pune and Mumbai, then list my tasks." }
+```
+
+The response contains a natural-language `response` and a `tool_calls` array. Each trace item includes the tool name, arguments, status, and result (or a safe error message).
+
+**Important data note:** tasks currently live in one shared MongoDB collection. Add authentication and per-user ownership before using this as a multi-user production application.
+
+## Next production improvements
+
+- Add authentication and scope tasks to individual users (the current task collection is shared).
+- Add task completion/update operations and audit history.
+- Add caching and retry/backoff for external API quotas.
+- Persist conversations and add streaming responses.
+- Add human confirmation for destructive operations before enabling task deletion in a public deployment.

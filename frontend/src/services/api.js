@@ -5,7 +5,7 @@ const api = axios.create({
     import.meta.env.VITE_API_URL ||
     "https://ai-agent-dashboard-api-ghad.onrender.com",
   // Generous timeout: free-tier hosting can take a while to wake up.
-  timeout: 60000,
+  timeout: 120000,
 });
 
 /** Turn an Axios error into a message that is safe to show to the user. */
